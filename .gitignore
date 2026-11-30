@@ -234,3 +234,7 @@ data/raw/
 # Python cache
 __pycache__/
 *.pyc
+data/processed/MOT17_YOLO_SPLIT/
+data/processed/MOT17_YOLO_CORRUPT/
+
+runs/

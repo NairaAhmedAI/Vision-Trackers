@@ -1,0 +1,6 @@
+path: C:/Users/Dell/Desktop/Vision-Trackers
+train: data/processed/MOT17_YOLO_SPLIT/images/train
+val: data/processed/MOT17_YOLO_SPLIT/images/val
+
+names:
+  0: person
