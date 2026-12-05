@@ -12,11 +12,13 @@ Outputs:
 """
 import argparse, os, glob
 import numpy as np, cv2
-from tracker import PersonTracker
+from tracker import TRACKER_VARIANTS, build_tracker
 
 
 def load_dets(path):
     d = np.loadtxt(path, delimiter=",")
+    if d.ndim == 1:
+        d = d.reshape(1, -1)
     by_frame = {}
     for r in d:
         f = int(r[0])
@@ -34,6 +36,8 @@ def main():
     ap.add_argument("--seq", required=True, help="sequence folder containing img1/")
     ap.add_argument("--det", required=True)
     ap.add_argument("--out", default="out")
+    ap.add_argument("--tracker", default="person6", choices=list(TRACKER_VARIANTS),
+                    help="tracker variant: person5, fused, reid, or person6")
     ap.add_argument("--max_age", type=int, default=30)
     ap.add_argument("--fps", type=int, default=25)
     a = ap.parse_args()
@@ -42,7 +46,7 @@ def main():
     name = os.path.basename(os.path.normpath(a.seq))
     imgs = sorted(glob.glob(os.path.join(a.seq, "img1", "*.jpg")))
     dets = load_dets(a.det)
-    tr = PersonTracker(max_age=a.max_age)
+    tr = build_tracker(a.tracker, max_age=a.max_age)
 
     h, w = cv2.imread(imgs[0]).shape[:2]
     vw = cv2.VideoWriter(os.path.join(a.out, name + ".mp4"),
@@ -51,7 +55,7 @@ def main():
 
     for f, p in enumerate(imgs, 1):
         frame = cv2.imread(p)
-        out = tr.update(dets.get(f, np.zeros((0, 5))))
+        out = tr.update(dets.get(f, np.zeros((0, 5))), frame=frame)
         for x1, y1, x2, y2, tid in out:
             tid = int(tid)
             c = color(tid)
@@ -62,13 +66,13 @@ def main():
             for p1, p2 in zip(trails[tid][-20:-1], trails[tid][-19:]):
                 cv2.line(frame, p1, p2, c, 2)
             results.append(f"{f},{tid},{x1:.2f},{y1:.2f},{x2-x1:.2f},{y2-y1:.2f},1,-1,-1,-1")
-        cv2.putText(frame, f"Frame {f}  Tracks {len(out)}", (10, 30),
+        cv2.putText(frame, f"Frame {f}  Tracks {len(out)}  [{a.tracker}]", (10, 30),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 255, 255), 2)
         vw.write(frame)
     vw.release()
     with open(os.path.join(a.out, name + ".txt"), "w") as fh:
         fh.write("\n".join(results))
-    print("done:", len(imgs), "frames, unique IDs:", len(trails))
+    print(f"done [{a.tracker}]:", len(imgs), "frames, unique IDs:", len(trails))
 
 
 if __name__ == "__main__":
