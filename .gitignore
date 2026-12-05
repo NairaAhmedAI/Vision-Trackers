@@ -238,3 +238,11 @@ data/processed/MOT17_YOLO_SPLIT/
 data/processed/MOT17_YOLO_CORRUPT/
 
 runs/
+
+# Evaluation caches and generated videos (Person 7 & 8)
+outputs/eval_cache/
+outputs/videos/
+*.npz
+*.mp4
+*.avi
+out/

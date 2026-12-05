@@ -1,0 +1,4 @@
+Detector,AP@0.5 (%),Precision (%),Recall (%),F1 (%),TP,FP,FN
+MOT17 Public FRCNN,53.43,97.06,51.92,67.65,58302,1769,53995
+YOLO11n (Pretrained),44.03,93.85,28.01,43.14,31456,2063,80841
+YOLO11n (Fine-tuned best.pt),69.19,92.46,61.09,73.57,68604,5597,43693
