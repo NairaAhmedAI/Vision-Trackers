@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vision-Trackers Studio — Multi-Object Pedestrian Tracking</title>
+<style>
+  :root {
+    --bg: #0B1120;
+    --panel: #111827;
+    --panel-2: #1E293B;
+    --border: #263348;
+    --text: #F1F5F9;
+    --muted: #94A3B8;
+    --accent: #3B82F6;
+    --accent-2: #10B981;
+    --accent-hover: #2563EB;
+    --danger: #EF4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(11, 17, 32, 0.85);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, #2563EB, #10B981);
+    display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #fff;
+  }
+  .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.3px; }
+  .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #6EE7B7; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #10B981; box-shadow: 0 0 8px #10B981; }
+
+  .tabs {
+    display: flex; gap: 8px; padding: 14px 28px 0; max-width: 1320px; margin: 0 auto;
+  }
+  .tab-btn {
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    padding: 10px 18px; border-radius: 10px 10px 0 0; cursor: pointer; font-weight: 600; font-size: 13.5px;
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    background: var(--panel-2); color: #fff; border-bottom-color: var(--panel-2);
+    box-shadow: inset 0 2px 0 var(--accent);
+  }
+
+  main { max-width: 1320px; margin: 0 auto; padding: 0 28px 40px; }
+  .tab-panel {
+    display: none; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 0 12px 12px 12px; padding: 24px;
+  }
+  .tab-panel.active { display: block; }
+
+  .studio-grid { display: grid; grid-template-columns: 360px 1fr; gap: 22px; }
+  @media (max-width: 960px) { .studio-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px;
+  }
+  .card h2 { margin: 0 0 14px; font-size: 15px; color: #E2E8F0; }
+
+  .dropzone {
+    border: 2px dashed #3B82F6; border-radius: 12px; padding: 24px 16px;
+    text-align: center; cursor: pointer; background: rgba(59, 130, 246, 0.06);
+    transition: all 0.2s; margin-bottom: 14px;
+  }
+  .dropzone:hover, .dropzone.dragover { background: rgba(59, 130, 246, 0.14); border-color: #60A5FA; }
+  .dropzone input { display: none; }
+  .dropzone strong { display: block; font-size: 14px; margin-bottom: 4px; }
+  .dropzone span { font-size: 12px; color: var(--muted); }
+  .file-badge {
+    margin-top: 8px; display: inline-block; background: rgba(16,185,129,0.18);
+    color: #6EE7B7; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: flex; justify-content: space-between; font-size: 12.5px; color: #CBD5E1; margin-bottom: 6px; font-weight: 600; }
+  select, input[type="range"] {
+    width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 10px; font-size: 13px;
+  }
+  input[type="range"] { padding: 0; height: 6px; accent-color: var(--accent); }
+
+  .btn-row { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .btn {
+    border: none; border-radius: 9px; padding: 11px 16px; font-size: 13.5px; font-weight: 700;
+    cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    text-decoration: none;
+  }
+  .btn-primary { background: linear-gradient(135deg, #2563EB, #1D4ED8); color: #fff; }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-secondary { background: rgba(16, 185, 129, 0.16); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.4); }
+  .btn-secondary:hover { background: rgba(16, 185, 129, 0.25); }
+  .btn-ghost { background: var(--bg); color: #CBD5E1; border: 1px solid var(--border); font-size: 12.5px; padding: 8px 12px; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+  }
+  .kpi .v { font-size: 20px; font-weight: 800; color: #fff; }
+  .kpi .l { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+  .viewport {
+    background: #020617; border: 1px solid var(--border); border-radius: 12px;
+    min-height: 380px; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; position: relative;
+  }
+  .viewport video, .viewport img { width: 100%; max-height: 520px; object-fit: contain; display: block; }
+  .placeholder { text-align: center; color: var(--muted); padding: 40px 20px; }
+  .spinner {
+    width: 38px; height: 38px; border: 4px solid rgba(59,130,246,0.2);
+    border-top-color: #3B82F6; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .actions-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; justify-content: space-between; }
+  .error-box {
+    background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #FCA5A5; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-top: 12px; display: none;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+  th { background: #0F172A; color: #93C5FD; text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 8px 10px; border-bottom: 1px solid rgba(148,163,184,0.12); color: #E2E8F0; }
+  tr:hover td { background: rgba(59, 130, 246, 0.06); }
+  .table-wrap { overflow-x: auto; margin-bottom: 22px; }
+  .plots-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  @media (max-width: 900px) { .plots-grid { grid-template-columns: 1fr; } }
+  .plot-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .plot-card img { width: 100%; border-radius: 6px; background: #fff; }
+  .plot-card p { margin: 8px 0 0; font-size: 12.5px; color: #CBD5E1; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">VT</div>
+    <div>
+      <h1>Vision-Trackers Studio</h1>
+      <p>Pedestrian Detection &amp; Appearance-Aware Multi-Object Tracking</p>
+    </div>
+  </div>
+  <div class="status-pill"><span class="dot"></span><span id="statusText">Connecting...</span></div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('studio', this)">Live Video Tracker</button>
+  <button class="tab-btn" onclick="switchTab('benchmark', this)">MOT17 Benchmark Dashboard</button>
+</div>
+
+<main>
+  <!-- TAB 1: LIVE VIDEO TRACKER -->
+  <section id="tab-studio" class="tab-panel active">
+    <div class="studio-grid">
+      <div class="card">
+        <h2>Tracking Controls</h2>
+
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="videoInput" accept="video/mp4,video/avi,video/quicktime,video/webm,.mp4,.avi,.mov,.mkv" />
+          <strong>Drop a video here or click to browse</strong>
+          <span>Supports MP4, AVI, MOV, WebM</span>
+          <div id="fileBadge" class="file-badge" style="display:none;"></div>
+        </label>
+
+        <div class="field">
+          <label>Pedestrian Detector</label>
+          <select id="detectorSelect">
+            <option value="yolo11n">YOLOv11n (Pretrained COCO)</option>
+            <option value="finetuned">YOLOv11n (MOT17 Fine-Tuned best.pt)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Tracking Algorithm</label>
+          <select id="trackerSelect">
+            <option value="compare">Side-by-Side Comparison (Baseline vs. Proposed)</option>
+            <option value="person6">Proposed Tracker (HSV Fused + Re-ID)</option>
+            <option value="person5">Baseline Tracker (IoU-Only Kalman)</option>
+            <option value="fused">Fused Only (Score-Weighted IoU + HSV)</option>
+            <option value="reid">IoU + Re-ID Recovery</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Confidence Threshold <span id="confVal">0.25</span></label>
+          <input type="range" id="confRange" min="0.10" max="0.80" step="0.05" value="0.25"
+                 oninput="document.getElementById('confVal').textContent = Number(this.value).toFixed(2)" />
+        </div>
+
+        <div class="field">
+          <label>Max Frames to Process</label>
+          <select id="maxFramesSelect">
+            <option value="100">100 frames (Fast Preview ~15s)</option>
+            <option value="200" selected>200 frames (Balanced Demo)</option>
+            <option value="350">350 frames</option>
+            <option value="0">Full Video (All Frames)</option>
+          </select>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="runUploadBtn" onclick="runUploadTracking()">
+            Run Tracker on Uploaded Video
+          </button>
+          <button class="btn btn-secondary" id="runSampleBtn" onclick="runSampleTracking()">
+            1-Click Demo on MOT17-09-FRCNN
+          </button>
+        </div>
+        <div id="errorBox" class="error-box"></div>
+      </div>
+
+      <div>
+        <div class="kpis">
+          <div class="kpi"><div class="v" id="kpiFrames">—</div><div class="l">Frames Processed</div></div>
+          <div class="kpi"><div class="v" id="kpiIds">—</div><div class="l">Unique Track IDs</div></div>
+          <div class="kpi"><div class="v" id="kpiPeak">—</div><div class="l">Peak Active Pedestrians</div></div>
+          <div class="kpi"><div class="v" id="kpiFps">—</div><div class="l">Processing Speed (FPS)</div></div>
+        </div>
+
+        <div class="viewport" id="viewport">
+          <div class="placeholder">
+            <h3 style="margin:0 0 8px;color:#E2E8F0;">Ready to Track</h3>
+            <p style="margin:0;font-size:13px;">Upload any street video on the left, or click <strong>1-Click Demo on MOT17-09-FRCNN</strong> to test live.</p>
+          </div>
+        </div>
+
+        <div class="actions-bar" id="actionsBar" style="display:none;">
+          <span id="runSummary" style="font-size:12.5px;color:#94A3B8;"></span>
+          <div style="display:flex;gap:8px;">
+            <a id="dlVideo" class="btn btn-ghost" download>Download Video</a>
+            <a id="dlTxt" class="btn btn-ghost" download>Download MOT .txt</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: MOT17 BENCHMARK DASHBOARD -->
+  <section id="tab-benchmark" class="tab-panel">
+    <div class="kpis">
+      <div class="kpi"><div class="v" style="color:#34D399;">69.19%</div><div class="l">Best Detection AP@0.5 (Fine-Tuned)</div></div>
+      <div class="kpi"><div class="v" style="color:#60A5FA;">53.02%</div><div class="l">Peak MOT17 HOTA (56.45% MOTA)</div></div>
+      <div class="kpi"><div class="v" style="color:#FBBF24;">-19.8%</div><div class="l">IDSW Reduction (Proposed vs. Baseline)</div></div>
+      <div class="kpi"><div class="v">5,316</div><div class="l">MOT17 Frames Evaluated (7 Sequences)</div></div>
+    </div>
+
+    <h2 style="font-size:16px;margin:8px 0 8px;">Detection Benchmark (IoU = 0.5, Distractor-Filtered)</h2>
+    <div class="table-wrap"><table id="detTable"></table></div>
+
+    <h2 style="font-size:16px;margin:8px 0 8px;">Multi-Object Tracking Evaluation (All Detectors &times; Trackers)</h2>
+    <div class="table-wrap"><table id="trkTable"></table></div>
+
+    <h2 style="font-size:16px;margin:12px 0 12px;">MOT17 Evaluation Charts</h2>
+    <div class="plots-grid" id="plotsGrid"></div>
+  </section>
+</main>
+
+<script>
+  let selectedFile = null;
+
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  const dropzone = document.getElementById('dropzone');
+  const videoInput = document.getElementById('videoInput');
+  const fileBadge = document.getElementById('fileBadge');
+
+  function setFile(f) {
+    if (!f) return;
+    selectedFile = f;
+    fileBadge.textContent = `${f.name} (${(f.size / 1024 / 1024).toFixed(1)} MB)`;
+    fileBadge.style.display = 'inline-block';
+  }
+  videoInput.addEventListener('change', e => setFile(e.target.files[0]));
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault(); dropzone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+  });
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = msg;
+    box.style.display = msg ? 'block' : 'none';
+  }
+
+  function setLoading(isLoading, message) {
+    document.getElementById('runUploadBtn').disabled = isLoading;
+    document.getElementById('runSampleBtn').disabled = isLoading;
+    if (isLoading) {
+      showError('');
+      document.getElementById('actionsBar').style.display = 'none';
+      document.getElementById('viewport').innerHTML =
+        `<div class="placeholder"><div class="spinner"></div><strong style="color:#E2E8F0;">${message}</strong><p style="font-size:12px;margin-top:6px;">Running detection, HSV appearance extraction &amp; Kalman tracking...</p></div>`;
+    }
+  }
+
+  function renderResult(data) {
+    document.getElementById('kpiFrames').textContent = data.frames_processed;
+    document.getElementById('kpiIds').textContent =
+      data.baseline_unique_ids !== null ? `${data.unique_ids} (vs ${data.baseline_unique_ids})` : data.unique_ids;
+    document.getElementById('kpiPeak').textContent = data.peak_active_tracks;
+    document.getElementById('kpiFps').textContent = `${data.processing_fps}`;
+
+    const vp = document.getElementById('viewport');
+    vp.innerHTML = `<video controls autoplay loop muted playsinline src="${data.video_url}"></video>`;
+
+    document.getElementById('runSummary').textContent =
+      `Completed in ${data.elapsed_sec}s • ${data.total_detections.toLocaleString()} detections • Mode: ${data.mode}`;
+    document.getElementById('dlVideo').href = data.video_url;
+    document.getElementById('dlTxt').href = data.tracks_txt_url;
+    document.getElementById('actionsBar').style.display = 'flex';
+  }
+
+  async function runUploadTracking() {
+    if (!selectedFile) { showError('Please select or drop a video file first.'); return; }
+    setLoading(true, `Tracking ${selectedFile.name}...`);
+    const fd = new FormData();
+    fd.append('file', selectedFile);
+    fd.append('detector', document.getElementById('detectorSelect').value);
+    fd.append('tracker_mode', document.getElementById('trackerSelect').value);
+    fd.append('conf', document.getElementById('confRange').value);
+    fd.append('max_frames', document.getElementById('maxFramesSelect').value);
+    try {
+      const resp = await fetch('/api/track/upload', { method: 'POST', body: fd });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.detail || 'Tracking failed');
+      renderResult(data);
+    } catch (err) {
+      showError(err.message);
+      document.getElementById('viewport').innerHTML = `<div class="placeholder">Error: ${err.message}</div>`;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function runSampleTracking() {
+    setLoading(true, 'Running live tracking on MOT17-09-FRCNN...');
+    const fd = new FormData();
+    fd.append('detector', document.getElementById('detectorSelect').value);
+    fd.append('tracker_mode', document.getElementById('trackerSelect').value);
+    fd.append('conf', document.getElementById('confRange').value);
+    fd.append('max_frames', document.getElementById('maxFramesSelect').value);
+    try {
+      const resp = await fetch('/api/track/sample', { method: 'POST', body: fd });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.detail || 'Sample run failed');
+      renderResult(data);
+    } catch (err) {
+      showError(err.message);
+      document.getElementById('viewport').innerHTML = `<div class="placeholder">${err.message}</div>`;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function populateTable(elId, rows, cols) {
+    const tbl = document.getElementById(elId);
+    if (!rows || !rows.length) { tbl.innerHTML = '<tr><td>No evaluation data found.</td></tr>'; return; }
+    const keys = cols || Object.keys(rows[0]);
+    const head = '<thead><tr>' + keys.map(k => `<th>${k}</th>`).join('') + '</tr></thead>';
+    const body = '<tbody>' + rows.map(r => '<tr>' + keys.map(k => `<td>${r[k] ?? ''}</td>`).join('') + '</tr>').join('') + '</tbody>';
+    tbl.innerHTML = head + body;
+  }
+
+  async function init() {
+    try {
+      const st = await (await fetch('/api/status')).json();
+      document.getElementById('statusText').textContent = `Online • ${st.device}`;
+    } catch {
+      document.getElementById('statusText').textContent = 'Offline';
+    }
+    try {
+      const m = await (await fetch('/api/metrics')).json();
+      populateTable('detTable', m.detection);
+      populateTable('trkTable', m.tracking, ['Detector', 'Tracker', 'HOTA', 'DetA', 'AssA', 'MOTA', 'MOTP', 'IDF1', 'IDSW', 'Frag', 'MT', 'ML']);
+      const grid = document.getElementById('plotsGrid');
+      grid.innerHTML = (m.plots || []).map(p =>
+        `<div class="plot-card"><img src="${p.url}" alt="${p.name}" loading="lazy" /><p>${p.name}</p></div>`
+      ).join('');
+    } catch (e) { console.error(e); }
+  }
+  init();
+</script>
+</body>
+</html>

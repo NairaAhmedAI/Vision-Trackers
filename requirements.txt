@@ -7,3 +7,7 @@ Pillow
 tqdm
 ultralytics
 huggingface_hub
+fastapi
+uvicorn
+python-multipart
+

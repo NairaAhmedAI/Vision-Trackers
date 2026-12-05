@@ -242,7 +242,9 @@ runs/
 # Evaluation caches and generated videos (Person 7 & 8)
 outputs/eval_cache/
 outputs/videos/
+outputs/web_runs/
 *.npz
 *.mp4
+*.webm
 *.avi
 out/
