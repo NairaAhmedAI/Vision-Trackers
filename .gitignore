@@ -245,6 +245,7 @@ outputs/videos/
 outputs/web_runs/
 *.npz
 *.mp4
+!static/sample_mot17_09.mp4
 *.webm
 *.avi
 out/

@@ -359,36 +359,63 @@ def track_sample_mot17(
 ):
     seq = "MOT17-09-FRCNN"
     seq_dir = MOT17_TRAIN_DIR / seq
-    if not (seq_dir / "img1").is_dir():
-        raise HTTPException(
-            status_code=404,
-            detail="MOT17-09-FRCNN not found locally. Download it first via mot17_preprocessing.py or upload your own video.",
+    if (seq_dir / "img1").is_dir():
+        img_paths = get_sequence_images(seq_dir)
+        if max_frames > 0:
+            img_paths = img_paths[:max_frames]
+
+        cache_npz = DEFAULT_CACHE_DIR / detector / f"{seq}.npz"
+        pre_dets, pre_feats = (None, None)
+        if cache_npz.exists():
+            pre_dets, pre_feats = load_detection_cache(cache_npz)
+
+        def _gen():
+            for p in img_paths:
+                frm = cv2.imread(str(p))
+                if frm is not None:
+                    yield frm
+
+        return _process_frames_generator(
+            _gen(),
+            total_frames=len(img_paths),
+            fps=25.0,
+            detector=detector,
+            tracker_mode=tracker_mode,
+            conf=conf,
+            precomputed_dets=pre_dets,
+            precomputed_feats=pre_feats,
         )
 
-    img_paths = get_sequence_images(seq_dir)
-    if max_frames > 0:
-        img_paths = img_paths[:max_frames]
+    # Built-in lightweight sample clip (works out-of-the-box with NO dataset download!)
+    sample_mp4 = STATIC_DIR / "sample_mot17_09.mp4"
+    if not sample_mp4.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="No sample clip or MOT17 dataset found. Upload any video to test.",
+        )
 
-    cache_npz = DEFAULT_CACHE_DIR / detector / f"{seq}.npz"
-    pre_dets, pre_feats = (None, None)
-    if cache_npz.exists():
-        pre_dets, pre_feats = load_detection_cache(cache_npz)
+    cap = cv2.VideoCapture(str(sample_mp4))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+    n_total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 100)
+    limit = min(n_total, max_frames) if max_frames > 0 else n_total
 
-    def _gen():
-        for p in img_paths:
-            frm = cv2.imread(str(p))
-            if frm is not None:
-                yield frm
+    def _gen_mp4():
+        count = 0
+        while count < limit:
+            ok, frm = cap.read()
+            if not ok:
+                break
+            count += 1
+            yield frm
+        cap.release()
 
     return _process_frames_generator(
-        _gen(),
-        total_frames=len(img_paths),
-        fps=25.0,
+        _gen_mp4(),
+        total_frames=limit,
+        fps=fps,
         detector=detector,
         tracker_mode=tracker_mode,
         conf=conf,
-        precomputed_dets=pre_dets,
-        precomputed_feats=pre_feats,
     )
 
 
